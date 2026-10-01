@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkedIn Contact Extractor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 340px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      color: #1d2226;
+      background: #fff;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #0a66c2;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header svg { flex-shrink: 0; }
+    .header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+
+    /* ── Body ── */
+    .body { padding: 16px; }
+
+    /* ── Profile card ── */
+    .profile-card {
+      background: #f3f6f8;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .profile-name { font-weight: 600; font-size: 15px; color: #1d2226; }
+    .profile-title { color: #666; font-size: 12px; margin-top: 3px; line-height: 1.4; }
+
+    /* ── Extract button ── */
+    .extract-btn {
+      width: 100%;
+      background: #0a66c2;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      transition: background 0.15s;
+    }
+    .extract-btn:hover:not(:disabled) { background: #004182; }
+    .extract-btn:disabled { background: #a0bcd8; cursor: not-allowed; }
+
+    /* ── Results ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #888;
+      margin-bottom: 7px;
+    }
+    .section { margin-bottom: 14px; }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+      background: #f8f9fa;
+      border: 1px solid #e0e4e8;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .contact-value {
+      flex: 1;
+      font-size: 13px;
+      color: #1d2226;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .copy-btn {
+      flex-shrink: 0;
+      background: none;
+      border: 1px solid #0a66c2;
+      color: #0a66c2;
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .copy-btn:hover { background: #e8f0fe; }
+    .copy-btn.copied { color: #1a7f37; border-color: #1a7f37; background: #e6f4ea; }
+
+    /* ── Copy-all row ── */
+    .copy-all-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+    }
+    .copy-all-btn {
+      background: none;
+      border: 1px solid #888;
+      color: #555;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-all-btn:hover { background: #f0f0f0; }
+
+    /* ── Empty / Status ── */
+    .empty-msg {
+      color: #aaa;
+      font-size: 12px;
+      font-style: italic;
+      padding: 2px 0 4px;
+    }
+    .status-msg {
+      text-align: center;
+      padding: 28px 16px;
+      color: #555;
+      line-height: 1.5;
+    }
+    .status-msg.error { color: #c0392b; }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider { height: 1px; background: #e0e4e8; margin: 4px 0 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="white" aria-hidden="true">
+      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037
+               -1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046
+               c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286z
+               M5.337 7.433c-1.144 0-2.063-.926-2.063-2.065
+               0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063
+               0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z
+               M22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24
+               1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774
+               23.2 0 22.222 0h.003z"/>
+    </svg>
+    <h1>Contact Extractor</h1>
+  </div>
+
+  <!-- Status (shown while checking, or on error) -->
+  <div id="status-view" class="status-msg"></div>
+
+  <!-- Main content (shown on a valid profile page) -->
+  <div id="main-view" class="body" style="display:none">
+    <div id="profile-card" class="profile-card" style="display:none">
+      <div class="profile-name" id="profile-name"></div>
+      <div class="profile-title" id="profile-title"></div>
+    </div>
+
+    <button id="extract-btn" class="extract-btn">
+      Extract Contact Info
+    </button>
+
+    <div id="results" style="display:none">
+      <div class="copy-all-row">
+        <button id="copy-all-btn" class="copy-all-btn">Copy all as CSV</button>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Email Addresses</div>
+        <div id="emails-list"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-label">Phone Numbers</div>
+        <div id="phones-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
